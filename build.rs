@@ -406,6 +406,13 @@ fn static_lib_name(suffix: &str) -> String {
   }
 }
 
+// The release the prebuilt library and bindings are downloaded from. This
+// fork publishes them per git tag, and a tag can carry a suffix that the crate
+// version cannot (the crate has to stay semver-compatible with what deno_core
+// asks for), so the tag is spelled out here instead of being derived from
+// CARGO_PKG_VERSION. Update it with every release that ships new binaries.
+const PREBUILT_RELEASE_TAG: &str = "v130.0.7-patch.2";
+
 fn static_lib_url() -> String {
   if let Ok(custom_archive) = env::var("RUSTY_V8_ARCHIVE") {
     return custom_archive;
@@ -413,13 +420,12 @@ fn static_lib_url() -> String {
   let default_base = "https://github.com/denoland/rusty_v8/releases/download";
   let base =
     env::var("RUSTY_V8_MIRROR").unwrap_or_else(|_| default_base.into());
-  let version = env::var("CARGO_PKG_VERSION").unwrap();
   let target = env::var("TARGET").unwrap();
   let profile = prebuilt_profile();
   format!(
-    "{}/v{}/{}.gz",
+    "{}/{}/{}.gz",
     base,
-    version,
+    PREBUILT_RELEASE_TAG,
     static_lib_name(&format!("_{}_{}", profile, target)),
   )
 }
@@ -694,8 +700,7 @@ fn print_prebuilt_src_binding_path() {
   let src_binding_path = get_dirs().root.join("gen").join(name.clone());
 
   if let Ok(base) = env::var("RUSTY_V8_MIRROR") {
-    let version = env::var("CARGO_PKG_VERSION").unwrap();
-    let url = format!("{}/v{}/{}", base, version, name);
+    let url = format!("{}/{}/{}", base, PREBUILT_RELEASE_TAG, name);
     download_file(url, src_binding_path.clone());
   }
 
